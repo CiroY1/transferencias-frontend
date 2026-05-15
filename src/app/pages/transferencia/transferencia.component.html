@@ -1,0 +1,245 @@
+<div class="min-h-screen bg-gray-50">
+  <app-navbar />
+
+  <div class="max-w-2xl mx-auto px-4 py-8">
+    <div class="mb-6">
+      <a routerLink="/cuentas" class="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-sm font-medium">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        Volver a mis cuentas
+      </a>
+    </div>
+
+    <!-- ── FORMULARIO ── -->
+    @if (!transferenciaResult()) {
+      <div class="bg-white shadow rounded-xl overflow-hidden">
+        <div class="bg-blue-900 px-6 py-5">
+          <h2 class="text-xl font-bold text-white">Nueva transferencia</h2>
+          <p class="text-blue-200 text-sm mt-1">Envía dinero de forma segura</p>
+        </div>
+
+        <div class="p-6 space-y-5">
+          @if (error()) {
+            <div class="bg-red-50 border border-red-300 text-red-700 rounded-lg p-3 text-sm flex items-center gap-2">
+              <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              {{ error() }}
+            </div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="confirmarTransferencia()" class="space-y-5">
+
+            <!-- Cuenta origen -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Cuenta de origen</label>
+              @if (loadingCuentas()) {
+                <div class="h-10 bg-gray-100 animate-pulse rounded-lg"></div>
+              } @else if (cuentas().length === 0) {
+                <p class="text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg p-3">
+                  No tienes cuentas activas. Crea una primero.
+                </p>
+              } @else {
+                <select
+                  formControlName="cuentaOrigenNumero"
+                  class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+                  @for (c of cuentas(); track c.id) {
+                    <option [value]="c.numero">
+                      {{ c.tipo }} — N° {{ c.numero }} ({{ formatCOP(c.saldo) }})
+                    </option>
+                  }
+                </select>
+              }
+            </div>
+
+            <!-- Cuenta destino -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Número de cuenta destino</label>
+              <input
+                formControlName="cuentaDestinoNumero"
+                type="text"
+                placeholder="Ej: 0012345678"
+                class="w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                [class.border-red-400]="form.get('cuentaDestinoNumero')!.invalid && form.get('cuentaDestinoNumero')!.touched"
+                [class.border-gray-300]="!(form.get('cuentaDestinoNumero')!.invalid && form.get('cuentaDestinoNumero')!.touched)"
+              />
+              @if (form.get('cuentaDestinoNumero')!.invalid && form.get('cuentaDestinoNumero')!.touched) {
+                <p class="text-red-500 text-xs mt-1">Ingresa el número de cuenta destino</p>
+              }
+            </div>
+
+            <!-- Monto -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Monto (COP)</label>
+              <input
+                formControlName="monto"
+                type="number"
+                min="0.01"
+                step="0.01"
+                placeholder="0"
+                class="w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                [class.border-red-400]="form.get('monto')!.invalid && form.get('monto')!.touched"
+                [class.border-gray-300]="!(form.get('monto')!.invalid && form.get('monto')!.touched)"
+              />
+              @if (form.get('monto')!.invalid && form.get('monto')!.touched) {
+                <p class="text-red-500 text-xs mt-1">El monto mínimo es $0.01</p>
+              }
+            </div>
+
+            <!-- Descripción -->
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Descripción (opcional)</label>
+              <input
+                formControlName="descripcion"
+                type="text"
+                placeholder="Motivo de la transferencia"
+                class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <!-- Preview -->
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-2">
+              <p class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Resumen</p>
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-600">Monto:</span>
+                <span class="font-medium">{{ formatCOP(montoActual) }}</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-gray-600">Comisión fija:</span>
+                <span class="font-medium">{{ formatCOP(COMISION) }}</span>
+              </div>
+              <div class="border-t border-gray-200 pt-2 flex justify-between text-sm font-bold">
+                <span class="text-gray-900">Total a debitar:</span>
+                <span class="text-blue-700">{{ formatCOP(totalDebitado) }}</span>
+              </div>
+              @if (saldoInsuficiente) {
+                <p class="text-red-600 text-xs pt-1 flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  Saldo insuficiente en la cuenta seleccionada
+                </p>
+              }
+            </div>
+
+            <button
+              type="submit"
+              [disabled]="loadingTransferencia() || saldoInsuficiente || cuentas().length === 0"
+              class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2">
+              @if (loadingTransferencia()) {
+                <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                </svg>
+                Procesando...
+              } @else {
+                Confirmar transferencia
+              }
+            </button>
+          </form>
+        </div>
+      </div>
+    }
+
+    <!-- ── RESULTADO ── -->
+    @if (transferenciaResult(); as result) {
+      <div class="bg-white shadow rounded-xl overflow-hidden">
+        <div class="px-6 py-8 text-center"
+          [class.bg-green-600]="result.estado === 'COMPLETADA'"
+          [class.bg-red-600]="result.estado === 'REVERSADA'">
+          <div class="w-16 h-16 bg-white bg-opacity-20 rounded-full flex items-center justify-center mx-auto mb-3">
+            @if (result.estado === 'COMPLETADA') {
+              <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" />
+              </svg>
+            } @else {
+              <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+              </svg>
+            }
+          </div>
+          <h2 class="text-xl font-bold text-white">
+            {{ result.estado === 'COMPLETADA' ? '¡Transferencia exitosa!' : 'Transferencia reversada' }}
+          </h2>
+          <p class="text-white text-opacity-80 text-sm mt-1">Comprobante N° {{ result.id }}</p>
+        </div>
+
+        <div class="p-6 space-y-4">
+          <div class="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <p class="text-gray-400 text-xs uppercase font-bold mb-1">Origen</p>
+              <p class="font-mono font-medium text-gray-900">{{ result.cuentaOrigenNumero }}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-gray-400 text-xs uppercase font-bold mb-1">Destino</p>
+              <p class="font-mono font-medium text-gray-900">{{ result.cuentaDestinoNumero }}</p>
+            </div>
+          </div>
+
+          <div class="bg-gray-50 rounded-lg p-4 space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-gray-600">Monto enviado:</span>
+              <span class="font-bold text-gray-900">{{ formatCOP(result.monto) }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Comisión:</span>
+              <span class="font-medium text-gray-900">{{ formatCOP(result.comision) }}</span>
+            </div>
+            <div class="flex justify-between border-t border-gray-200 pt-2">
+              <span class="text-gray-600 font-bold">Total debitado:</span>
+              <span class="font-bold text-gray-900">{{ formatCOP(result.totalDebitado) }}</span>
+            </div>
+            <div class="flex justify-between pt-1">
+              <span class="text-gray-600">Estado:</span>
+              <span class="font-bold uppercase text-xs px-2 py-0.5 rounded"
+                [class.bg-green-100]="result.estado === 'COMPLETADA'"
+                [class.text-green-700]="result.estado === 'COMPLETADA'"
+                [class.bg-red-100]="result.estado === 'REVERSADA'"
+                [class.text-red-700]="result.estado === 'REVERSADA'">
+                {{ result.estado }}
+              </span>
+            </div>
+          </div>
+
+          @if (errorReversar()) {
+            <div class="bg-red-50 border border-red-300 text-red-700 rounded-lg p-3 text-sm">
+              {{ errorReversar() }}
+            </div>
+          }
+
+          <div class="space-y-3 pt-2">
+            @if (result.estado === 'COMPLETADA') {
+              <button
+                (click)="reversar()"
+                [disabled]="loadingReversar()"
+                class="w-full bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white font-semibold py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2">
+                @if (loadingReversar()) {
+                  <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                  </svg>
+                  Reversando...
+                } @else {
+                  Reversar transferencia
+                }
+              </button>
+            }
+            <button
+              (click)="nuevaTransferencia()"
+              class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition-colors">
+              Nueva transferencia
+            </button>
+            <a routerLink="/cuentas"
+              class="block text-center text-sm text-gray-500 hover:text-gray-700 py-1">
+              Ir a mis cuentas
+            </a>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

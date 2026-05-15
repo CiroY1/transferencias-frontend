@@ -1,0 +1,111 @@
+<div class="min-h-screen bg-gray-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-lg p-8 w-full max-w-md">
+
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-gray-900">Crear cuenta</h1>
+      <p class="text-gray-500 mt-1 text-sm">Regístrate en BancoApp</p>
+    </div>
+
+    @if (error()) {
+      <div class="bg-red-50 border border-red-300 text-red-700 rounded-lg p-3 mb-5 text-sm">
+        {{ error() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Nombre completo</label>
+        <input
+          formControlName="nombre"
+          type="text"
+          placeholder="Juan Pérez"
+          class="w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+          [class.border-red-400]="nombreCtrl.invalid && nombreCtrl.touched"
+          [class.border-gray-300]="!(nombreCtrl.invalid && nombreCtrl.touched)"
+        />
+        @if (nombreCtrl.invalid && nombreCtrl.touched) {
+          <p class="text-red-500 text-xs mt-1">
+            @if (nombreCtrl.errors?.['required']) { El nombre es requerido }
+            @else { Mínimo 3 caracteres }
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
+        <input
+          formControlName="email"
+          type="email"
+          placeholder="correo@ejemplo.com"
+          class="w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+          [class.border-red-400]="emailCtrl.invalid && emailCtrl.touched"
+          [class.border-gray-300]="!(emailCtrl.invalid && emailCtrl.touched)"
+        />
+        @if (emailCtrl.invalid && emailCtrl.touched) {
+          <p class="text-red-500 text-xs mt-1">
+            @if (emailCtrl.errors?.['required']) { El email es requerido }
+            @else { Ingresa un email válido }
+          </p>
+        }
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Número de documento</label>
+        <input
+          formControlName="documento"
+          type="text"
+          placeholder="1234567890"
+          class="w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+          [class.border-red-400]="documentoCtrl.invalid && documentoCtrl.touched"
+          [class.border-gray-300]="!(documentoCtrl.invalid && documentoCtrl.touched)"
+        />
+        @if (documentoCtrl.invalid && documentoCtrl.touched) {
+          <p class="text-red-500 text-xs mt-1">Solo números, entre 6 y 20 dígitos</p>
+        }
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Contraseña</label>
+        <input
+          formControlName="password"
+          type="password"
+          placeholder="••••••••"
+          class="w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+          [class.border-red-400]="passwordCtrl.invalid && passwordCtrl.touched"
+          [class.border-gray-300]="!(passwordCtrl.invalid && passwordCtrl.touched)"
+        />
+        @if (passwordCtrl.invalid && passwordCtrl.touched) {
+          <p class="text-red-500 text-xs mt-1">
+            Mínimo 8 caracteres con mayúscula, minúscula y número
+          </p>
+        }
+      </div>
+
+      <button
+        type="submit"
+        [disabled]="loading()"
+        class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-semibold py-2.5 rounded-lg transition-colors duration-200 flex items-center justify-center gap-2 mt-2">
+        @if (loading()) {
+          <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          Registrando...
+        } @else {
+          Crear cuenta
+        }
+      </button>
+    </form>
+
+    <p class="text-center text-sm text-gray-600 mt-6">
+      ¿Ya tienes cuenta?
+      <a routerLink="/login" class="text-blue-600 hover:underline font-medium">Inicia sesión aquí</a>
+    </p>
+  </div>
+</div>

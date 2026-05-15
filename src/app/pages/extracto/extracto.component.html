@@ -1,0 +1,258 @@
+<div class="min-h-screen bg-gray-50">
+  <app-navbar />
+
+  <div class="max-w-5xl mx-auto px-4 py-8">
+
+    <!-- Volver -->
+    <div class="mb-6">
+      <a routerLink="/cuentas" class="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-sm font-medium">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        Volver a mis cuentas
+      </a>
+    </div>
+
+    <!-- Info cuenta -->
+    @if (loadingCuenta()) {
+      <div class="h-24 bg-white rounded-xl animate-pulse mb-6"></div>
+    } @else if (cuenta(); as c) {
+      <div class="bg-white shadow rounded-xl p-6 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="text-xs text-gray-400 uppercase font-bold mb-1">{{ c.tipo }}</p>
+          <h2 class="text-xl font-bold text-gray-900">N° {{ c.numero }}</h2>
+          <p class="text-sm text-gray-500">{{ c.titularNombre }} · {{ c.titularEmail }}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-xs text-gray-400 uppercase font-bold mb-1">Saldo disponible</p>
+          <p class="text-2xl font-black text-blue-900">{{ formatCOP(c.saldo) }}</p>
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full"
+            [class.bg-green-100]="c.activa" [class.text-green-700]="c.activa"
+            [class.bg-red-100]="!c.activa" [class.text-red-700]="!c.activa">
+            {{ c.activa ? 'Activa' : 'Inactiva' }}
+          </span>
+        </div>
+      </div>
+    }
+
+    @if (error()) {
+      <div class="bg-red-50 border border-red-300 text-red-700 rounded-lg p-3 mb-6 text-sm">
+        {{ error() }}
+      </div>
+    }
+
+    <!-- Filtros -->
+    <div class="bg-white shadow rounded-xl p-5 mb-6">
+      <h3 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
+        <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
+        </svg>
+        Filtros
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Tipo</label>
+          <select [(ngModel)]="filtros.tipo"
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+            <option value="">Todos</option>
+            <option value="DEBITO">Débitos (−)</option>
+            <option value="CREDITO">Créditos (+)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Desde</label>
+          <input type="date" [(ngModel)]="filtros.desde"
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-500 mb-1">Hasta</label>
+          <input type="date" [(ngModel)]="filtros.hasta"
+            class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+        <div class="flex gap-2">
+          <button (click)="aplicarFiltros()"
+            class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg text-sm transition-colors">
+            Aplicar
+          </button>
+          @if (tieneFiltros) {
+            <button (click)="limpiarFiltros()" title="Limpiar filtros"
+              class="px-3 py-2 border border-gray-200 text-gray-500 hover:bg-gray-50 rounded-lg text-sm transition-colors">
+              ✕
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabla de movimientos -->
+    <div class="bg-white shadow rounded-xl overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left">
+          <thead class="bg-gray-50 border-b border-gray-100">
+            <tr>
+              <th class="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Fecha</th>
+              <th class="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider">Descripción</th>
+              <th class="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Monto</th>
+              <th class="px-5 py-3 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Saldo tras mov.</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+
+            @if (loadingMovimientos()) {
+              @for (i of [1,2,3,4,5]; track i) {
+                <tr>
+                  <td class="px-5 py-4"><div class="h-4 w-28 bg-gray-100 animate-pulse rounded"></div></td>
+                  <td class="px-5 py-4"><div class="h-4 w-44 bg-gray-100 animate-pulse rounded"></div></td>
+                  <td class="px-5 py-4"><div class="h-4 w-20 bg-gray-100 animate-pulse rounded ml-auto"></div></td>
+                  <td class="px-5 py-4"><div class="h-4 w-20 bg-gray-100 animate-pulse rounded ml-auto"></div></td>
+                </tr>
+              }
+            } @else if (movimientos().length === 0) {
+              <tr>
+                <td colspan="4" class="px-5 py-16 text-center">
+                  <p class="text-gray-400 text-sm font-medium">Sin movimientos</p>
+                  @if (tieneFiltros) {
+                    <button (click)="limpiarFiltros()" class="text-blue-600 text-xs hover:underline mt-2 block mx-auto">
+                      Limpiar filtros
+                    </button>
+                  }
+                </td>
+              </tr>
+            } @else {
+              @for (mov of movimientos(); track mov.id) {
+                <tr class="hover:bg-gray-50 transition-colors">
+                  <td class="px-5 py-4 text-sm text-gray-500 whitespace-nowrap">
+                    {{ formatFecha(mov.fecha) }}
+                  </td>
+                  <td class="px-5 py-4">
+                    <p class="text-sm font-medium text-gray-900">{{ mov.descripcion }}</p>
+                    @if (mov.transferenciaId) {
+                      <button
+                        (click)="verDetalleTransferencia(mov.transferenciaId)"
+                        class="text-xs text-blue-600 hover:underline font-mono mt-0.5">
+                        Ver transferencia #{{ mov.transferenciaId }}
+                      </button>
+                    }
+                  </td>
+                  <td class="px-5 py-4 text-right whitespace-nowrap">
+                    <span class="text-sm font-bold"
+                      [class.text-red-600]="mov.tipo === 'DEBITO'"
+                      [class.text-green-600]="mov.tipo === 'CREDITO'">
+                      {{ mov.tipo === 'DEBITO' ? '−' : '+' }} {{ formatCOP(mov.monto) }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-4 text-right text-sm text-gray-600 whitespace-nowrap">
+                    {{ formatCOP(mov.saldoDespues) }}
+                  </td>
+                </tr>
+              }
+            }
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación -->
+      @if (!loadingMovimientos() && paginacion().totalPages > 0) {
+        <div class="bg-gray-50 px-5 py-4 flex items-center justify-between border-t border-gray-100">
+          <p class="text-sm text-gray-500">
+            Página <strong>{{ paginacion().page }}</strong> de <strong>{{ paginacion().totalPages }}</strong>
+            <span class="hidden sm:inline"> · {{ paginacion().totalElements }} movimientos</span>
+          </p>
+          <div class="flex gap-2">
+            <button
+              [disabled]="paginacion().page === 1"
+              (click)="cambiarPagina(paginacion().page - 1)"
+              class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              Anterior
+            </button>
+            <button
+              [disabled]="paginacion().page === paginacion().totalPages"
+              (click)="cambiarPagina(paginacion().page + 1)"
+              class="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              Siguiente
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Detalle de transferencia -->
+@if (showModalTransferencia()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-sm">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+        <h3 class="font-bold text-gray-900">Detalle de transferencia</h3>
+        <button (click)="cerrarModalTransferencia()"
+          class="text-gray-400 hover:text-gray-600 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6">
+        @if (loadingTransferencia()) {
+          <div class="flex justify-center py-8">
+            <svg class="animate-spin w-8 h-8 text-blue-600" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+          </div>
+        } @else if (errorTransferencia()) {
+          <p class="text-red-600 text-sm text-center py-4">{{ errorTransferencia() }}</p>
+        } @else if (transferenciaDetalle(); as t) {
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between">
+              <span class="text-gray-500">ID:</span>
+              <span class="font-mono font-bold">#{{ t.id }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500">Origen:</span>
+              <span class="font-mono">{{ t.cuentaOrigenNumero }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500">Destino:</span>
+              <span class="font-mono">{{ t.cuentaDestinoNumero }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500">Monto:</span>
+              <span class="font-bold">{{ formatCOP(t.monto) }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500">Comisión:</span>
+              <span>{{ formatCOP(t.comision) }}</span>
+            </div>
+            <div class="flex justify-between border-t border-gray-100 pt-2">
+              <span class="text-gray-500 font-bold">Total debitado:</span>
+              <span class="font-bold">{{ formatCOP(t.totalDebitado) }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500">Estado:</span>
+              <span class="font-bold uppercase text-xs px-2 py-0.5 rounded"
+                [class.bg-green-100]="t.estado === 'COMPLETADA'"
+                [class.text-green-700]="t.estado === 'COMPLETADA'"
+                [class.bg-red-100]="t.estado === 'REVERSADA'"
+                [class.text-red-700]="t.estado === 'REVERSADA'">
+                {{ t.estado }}
+              </span>
+            </div>
+            @if (t.descripcion) {
+              <div class="flex justify-between">
+                <span class="text-gray-500">Descripción:</span>
+                <span class="text-right max-w-[180px]">{{ t.descripcion }}</span>
+              </div>
+            }
+            <div class="flex justify-between">
+              <span class="text-gray-500">Fecha:</span>
+              <span>{{ formatFecha(t.fecha) }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+}
